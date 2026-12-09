@@ -1244,6 +1244,7 @@ button { cursor: pointer; font-family: inherit; }
   padding: 7px 14px; font-size: 13px; font-weight: 700; color: var(--text-soft);
   transition: border-color .2s, color .2s; cursor: pointer; flex-shrink: 0;
 }
+.site-browser-header .site-eyebrow { text-align: left; margin: 0; }
 .site-browser-title-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }

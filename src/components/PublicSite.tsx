@@ -7,6 +7,7 @@ import { InquiryModal } from './InquiryModal'
 import { sanitizeHtml } from '../lib/sanitize'
 import { FeatureIcon } from './siteIcons'
 import { getNavLinks } from '../lib/navLinks'
+import { browseHash } from '../lib/browseHash'
 import { GdprBanner } from './GdprBanner'
 
 // ── Edit context ─────────────────────────────────────────────────────────────
@@ -318,6 +319,19 @@ function ThemeToggle({ theme, setTheme }: { theme: Theme; setTheme: (t: Theme) =
 
 type BrowserLevel = 'categories' | 'subcategories' | 'products'
 
+function parseBrowseHash(): { catId: string | null; subId: string | null } {
+  const m = window.location.hash.match(/^#products\/([^/]+)(?:\/([^/]+))?$/)
+  return { catId: m ? decodeURIComponent(m[1]) : null, subId: m?.[2] ? decodeURIComponent(m[2]) : null }
+}
+
+function resolveBrowse(categories: SiteContent['categories'], want: { catId: string | null; subId: string | null }): { catId: string | null; subId: string | null; level: BrowserLevel } {
+  const cat = categories.items.find(c => c.id === want.catId)
+  if (!cat) return { catId: null, subId: null, level: 'categories' }
+  const sub = want.subId && cat.subcategories?.some(s => s.id === want.subId) ? want.subId : null
+  if (sub || !cat.subcategories?.length) return { catId: cat.id, subId: sub, level: 'products' }
+  return { catId: cat.id, subId: null, level: 'subcategories' }
+}
+
 function IconChevron() {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
 }
@@ -329,17 +343,34 @@ function CategoryBrowser({ categories, products }: {
   categories: SiteContent['categories']
   products: SiteContent['products']
 }) {
-  const [level, setLevel] = useState<BrowserLevel>('categories')
-  const [activeCatId, setActiveCatId] = useState<string | null>(null)
-  const [activeSubId, setActiveSubId] = useState<string | null>(null)
+  const initial = resolveBrowse(categories, parseBrowseHash())
+  const [level, setLevel] = useState<BrowserLevel>(initial.level)
+  const [activeCatId, setActiveCatId] = useState<string | null>(initial.catId)
+  const [activeSubId, setActiveSubId] = useState<string | null>(initial.subId)
   const touchStartX = useRef<number>(0)
   const touchStartY = useRef<number>(0)
 
+  function applyBrowse(catId: string | null, subId: string | null) {
+    const r = resolveBrowse(categories, { catId, subId })
+    setActiveCatId(r.catId); setActiveSubId(r.subId); setLevel(r.level)
+  }
+
   useEffect(() => {
-    if (window.location.hash === '#products') {
+    const h = window.location.hash
+    if (h === '#products' || h.startsWith('#products/')) {
       document.getElementById('products')?.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' })
     }
   }, [])
+
+  // Browser-Zurück/-Vor und Links wie #products: Kategorie aus der URL übernehmen
+  useEffect(() => {
+    const sync = () => {
+      const h = window.location.hash
+      if (h === '#products' || h.startsWith('#products/')) applyBrowse(parseBrowseHash().catId, parseBrowseHash().subId)
+    }
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [categories.items])
 
   const activeCat = categories.items.find(c => c.id === activeCatId)
   const subcats = activeCat?.subcategories ?? []
@@ -353,33 +384,19 @@ function CategoryBrowser({ categories, products }: {
 
   const activeSub = subcats.find(s => s.id === activeSubId)
 
-  function drillCat(catId: string) {
-    const cat = categories.items.find(c => c.id === catId)
-    setActiveCatId(catId)
-    setActiveSubId(null)
-    if (cat?.subcategories?.length) {
-      setLevel('subcategories')
-    } else {
-      setLevel('products')
-    }
-    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  function go(catId: string | null, subId: string | null, scroll = false) {
+    applyBrowse(catId, subId)
+    window.history.pushState(null, '', browseHash(catId, subId))
+    if (scroll) document.getElementById('products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  function drillSub(subId: string) {
-    setActiveSubId(subId)
-    setLevel('products')
-    document.getElementById('products')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+  function drillCat(catId: string) { go(catId, null, true) }
+
+  function drillSub(subId: string) { go(activeCatId, subId, true) }
 
   function goBack() {
-    if (level === 'products' && subcats.length > 0) {
-      setActiveSubId(null)
-      setLevel('subcategories')
-    } else {
-      setActiveCatId(null)
-      setActiveSubId(null)
-      setLevel('categories')
-    }
+    if (level === 'products' && subcats.length > 0) go(activeCatId, null)
+    else go(null, null)
   }
 
   function handleTouchStart(e: React.TouchEvent) {
@@ -401,8 +418,8 @@ function CategoryBrowser({ categories, products }: {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {categories.eyebrow && level === 'categories' && <div className="site-eyebrow">{categories.eyebrow}</div>}
       <div className="site-browser-header">
+        {categories.eyebrow && level === 'categories' && <div className="site-eyebrow">{categories.eyebrow}</div>}
         <div className="site-browser-title-row">
           <h2 className="site-browser-title">
             {level === 'categories' && categories.title}
@@ -418,12 +435,12 @@ function CategoryBrowser({ categories, products }: {
         </div>
         {level !== 'categories' && (
           <nav className="site-browser-breadcrumb" aria-label="Breadcrumb">
-            <button onClick={() => { setActiveCatId(null); setActiveSubId(null); setLevel('categories') }}>Sortiment</button>
+            <button onClick={() => go(null, null)}>Sortiment</button>
             {activeCat && (
               <>
                 <IconChevron />
                 {level === 'products' && subcats.length > 0
-                  ? <button onClick={() => { setActiveSubId(null); setLevel('subcategories') }}>{activeCat.name}</button>
+                  ? <button onClick={() => go(activeCatId, null)}>{activeCat.name}</button>
                   : <span>{activeCat.name}</span>
                 }
               </>

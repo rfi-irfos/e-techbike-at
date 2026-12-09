@@ -3,6 +3,7 @@ import type { SiteContent, ProductItem } from '../types/content'
 import { InquiryModal } from './InquiryModal'
 import { sanitizeHtml } from '../lib/sanitize'
 import { InfoPageNav } from './StaticPage'
+import { browseHash } from '../lib/browseHash'
 
 function cleanProductHtml(html: string | undefined): string {
   if (!html) return ''
@@ -95,9 +96,12 @@ export function ProductPage({ product, content, products = [] }: { product: Prod
     }
   }
 
-  const goBackToShop = () => {
-    window.location.hash = 'products'
+  const category = content.categories?.items?.find(c => c.name === product.category)
+  const goToCategory = () => {
+    window.location.hash = browseHash(category?.id ?? null, category && product.subcategory ? product.subcategory : null)
   }
+  const goToOverview = () => { window.location.hash = browseHash(null, null) }
+  const goHome = () => { window.location.hash = ''; window.scrollTo(0, 0) }
 
   return (
     <div className="site prodpage" data-theme={theme} style={vars}>
@@ -107,11 +111,11 @@ export function ProductPage({ product, content, products = [] }: { product: Prod
       <main className="prodpage-main">
         <div className="prodpage-crumb-row">
           <nav className="prodpage-breadcrumb" aria-label="Brotkrümelnavigation">
-            <button type="button" onClick={goBackToShop}>Startseite</button><span>›</span>
-            <button type="button" onClick={goBackToShop}>Sortiment</button><span>›</span>
-            <span>{product.category}</span><span>›</span><strong>{product.name}</strong>
+            <button type="button" onClick={goHome}>Startseite</button><span>›</span>
+            <button type="button" onClick={goToOverview}>Sortiment</button><span>›</span>
+            {category ? <button type="button" onClick={goToCategory}>{product.category}</button> : <span>{product.category}</span>}<span>›</span><strong>{product.name}</strong>
           </nav>
-          <button type="button" className="prodpage-back" onClick={goBackToShop}>
+          <button type="button" className="prodpage-back" onClick={goToCategory}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             Zurück
           </button>
