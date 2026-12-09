@@ -105,11 +105,17 @@ export function ProductPage({ product, content, products = [] }: { product: Prod
 
       {/* Main */}
       <main className="prodpage-main">
-        <nav className="prodpage-breadcrumb" aria-label="Brotkrümelnavigation">
-          <button type="button" onClick={goBackToShop}>Startseite</button><span>›</span>
-          <button type="button" onClick={goBackToShop}>Sortiment</button><span>›</span>
-          <span>{product.category}</span><span>›</span><strong>{product.name}</strong>
-        </nav>
+        <div className="prodpage-crumb-row">
+          <nav className="prodpage-breadcrumb" aria-label="Brotkrümelnavigation">
+            <button type="button" onClick={goBackToShop}>Startseite</button><span>›</span>
+            <button type="button" onClick={goBackToShop}>Sortiment</button><span>›</span>
+            <span>{product.category}</span><span>›</span><strong>{product.name}</strong>
+          </nav>
+          <button type="button" className="prodpage-back" onClick={goBackToShop}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            Zurück
+          </button>
+        </div>
         <div className="prodpage-inner">
 
           {/* Left: images */}
@@ -141,13 +147,7 @@ export function ProductPage({ product, content, products = [] }: { product: Prod
           <div className="prodpage-info">
             <div className="prodpage-meta-row">
               <div className="prod-modal-cat">{product.category}</div>
-              <div className="prodpage-meta-right">
-                {product.badge && <span className="prodpage-availability"><i />{product.badge}</span>}
-                <button type="button" className="prodpage-back" onClick={goBackToShop}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                  Zurück
-                </button>
-              </div>
+              {product.badge && <span className="prodpage-availability"><i />{product.badge}</span>}
             </div>
             <h1 className="prodpage-name">{product.name}</h1>
             <div className="prod-modal-price-row">
