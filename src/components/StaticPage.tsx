@@ -33,7 +33,6 @@ export function InfoPageNav({ nav, pages, theme, setTheme }: { nav: SiteContent[
     <nav className="site-main-nav">{links.map((link, i) => <a key={i} href={link.href} className={link.href === hash ? 'active' : ''}>{link.label}</a>)}</nav>
     <div className="site-nav-right static-page-nav-right">
       {nav.phone && <a href={`tel:${nav.phone}`} className="site-nav-phone">{nav.phone}</a>}
-      {nav.ctaLabel && <a href={nav.ctaHref ?? '#'} className="site-nav-cta">{nav.ctaLabel}</a>}
       <button type="button" className="static-page-theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema wechseln">{theme === 'dark' ? '☀' : '◐'}</button>
     </div>
   </div></header>
