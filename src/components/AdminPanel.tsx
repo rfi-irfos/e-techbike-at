@@ -587,6 +587,9 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
   const [panelWidth, setPanelWidth] = useState(400)
   const [editingPage, setEditingPage] = useState<string | null>(null)
   const [menuDrag, setMenuDrag] = useState<{ from: number; over: number } | null>(null)
+  const [catDrag, setCatDrag] = useState<{ from: number; over: number } | null>(null)
+  const catDragRef = useRef<{ from: number; over: number } | null>(null)
+  const catListRef = useRef<HTMLDivElement>(null)
   const menuListRef = useRef<HTMLDivElement>(null)
   const [contactInbox, setContactInbox] = useState<ContactInboxItem[]>(() => loadInbox())
   const [addMenuOpen, setAddMenuOpen] = useState(false)
@@ -894,6 +897,22 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
   const deleteCategory = (id: string) => {
     update('categories.items', draft.categories.items.filter(c => c.id !== id))
     if (editingCategory === id) setEditingCategory(null)
+  }
+  const reorderCategories = (from: number, to: number) => {
+    if (from === to) return
+    const items = [...draft.categories.items]
+    const [moved] = items.splice(from, 1)
+    items.splice(to, 0, moved)
+    update('categories.items', items)
+  }
+  const catOverAt = (clientY: number, fromIdx: number): number => {
+    if (!catListRef.current) return fromIdx
+    const rows = Array.from(catListRef.current.querySelectorAll<HTMLElement>('[data-cat-row]'))
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].getBoundingClientRect()
+      if (clientY < r.top + r.height / 2) return i
+    }
+    return rows.length - 1
   }
   const updateCategory = (id: string, field: keyof CategoryItem, value: unknown) => {
     update('categories.items', draft.categories.items.map(c => c.id === id ? { ...c, [field]: value } : c))
@@ -1445,18 +1464,44 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
                 ) : (
                   <>
                     <div className="panel-product-list">
-                      {(draft.categories?.items ?? []).map(c => (
-                        <div key={c.id} className="panel-product-row" onClick={() => setEditingCategory(c.id)}>
-                          <div className="panel-product-thumb">
-                            {c.image ? <img src={c.image} alt={c.name} /> : <div className="panel-product-thumb-empty" />}
+                      <div ref={catListRef} className={`cat-list${catDrag ? ' is-sorting' : ''}`}>
+                      {(draft.categories?.items ?? []).map((c, i) => {
+                        const dragging = catDrag?.from === i
+                        const shift = catDrag && !dragging
+                          ? (catDrag.from < i && i <= catDrag.over ? -1 : catDrag.over <= i && i < catDrag.from ? 1 : 0)
+                          : 0
+                        const style = shift ? { transform: `translateY(${shift * 100}%) translateY(${shift * 8}px)` } : undefined
+                        return (
+                          <div key={c.id} data-cat-row className={`panel-product-row${dragging ? ' is-dragging' : ''}`} style={style} onClick={() => !catDragRef.current && setEditingCategory(c.id)}>
+                            <span
+                              className="menu-grip cat-grip" title="Ziehen zum Verschieben" aria-hidden="true"
+                              onPointerDown={e => {
+                                e.preventDefault(); e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId)
+                                catDragRef.current = { from: i, over: i }; setCatDrag({ from: i, over: i })
+                              }}
+                              onPointerMove={e => {
+                                const d = catDragRef.current; if (!d) return
+                                const over = catOverAt(e.clientY, d.from)
+                                if (over !== d.over) { catDragRef.current = { ...d, over }; setCatDrag({ ...d, over }) }
+                              }}
+                              onPointerUp={() => {
+                                const d = catDragRef.current; catDragRef.current = null; setCatDrag(null)
+                                if (d) reorderCategories(d.from, d.over)
+                              }}
+                              onPointerCancel={() => { catDragRef.current = null; setCatDrag(null) }}
+                            >⠿</span>
+                            <div className="panel-product-thumb">
+                              {c.image ? <img src={c.image} alt={c.name} /> : <div className="panel-product-thumb-empty" />}
+                            </div>
+                            <div className="panel-product-info">
+                              <div className="panel-product-name">{c.name}</div>
+                              <div className="panel-product-meta">{c.sub}</div>
+                            </div>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
                           </div>
-                          <div className="panel-product-info">
-                            <div className="panel-product-name">{c.name}</div>
-                            <div className="panel-product-meta">{c.sub}</div>
-                          </div>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
-                        </div>
-                      ))}
+                        )
+                      })}
+                      </div>
                     </div>
                   </>
                 )}

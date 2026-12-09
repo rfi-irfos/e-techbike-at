@@ -4090,6 +4090,12 @@ body.is-resizing-panel .builder-flyout { transition: none; }
 .menu-list.is-sorting, .menu-list.is-sorting * { user-select: none; }
 .menu-list > [data-nav-row] { transition: transform .28s cubic-bezier(.22, .8, .24, 1); }
 .menu-list > [data-nav-row].is-dragging { transition: none; z-index: 2; }
+
+/* Kategorien: gleiche Drag-Mechanik wie Nav */
+.cat-list.is-sorting, .cat-list.is-sorting * { user-select: none; }
+.cat-list > [data-cat-row] { transition: transform .28s cubic-bezier(.22, .8, .24, 1); }
+.cat-list > [data-cat-row].is-dragging { transition: none; z-index: 2; opacity: 1; background: #f3f8ef; border-color: #4E9A2A; box-shadow: 0 8px 20px rgba(24,38,46,.14); }
+.cat-grip { font-size: 16px; letter-spacing: 1px; }
 .menu-divider { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #4b5a62; }
 .menu-divider::before, .menu-divider::after { content: ''; flex: 1; height: 0; border-top: 2px dashed #c4cfd5; }
 .menu-row--idle .menu-row-name--static { color: #4b5a62; font-weight: 700; padding: 3px 6px; }
