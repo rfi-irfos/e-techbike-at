@@ -418,7 +418,7 @@ function CategoryBrowser({ categories, products }: {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      <div className="site-browser-header">
+      <div className={`site-browser-header${level === 'categories' ? ' site-browser-header--center' : ''}`}>
         {categories.eyebrow && level === 'categories' && <div className="site-eyebrow">{categories.eyebrow}</div>}
         <div className="site-browser-title-row">
           <h2 className="site-browser-title">
