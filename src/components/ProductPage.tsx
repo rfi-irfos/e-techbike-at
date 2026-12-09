@@ -101,7 +101,7 @@ export function ProductPage({ product, content, products = [] }: { product: Prod
 
   return (
     <div className="site prodpage" data-theme={theme} style={vars}>
-      <InfoPageNav nav={nav} theme={theme} setTheme={setTheme} />
+      <InfoPageNav nav={nav} pages={content.pages} theme={theme} setTheme={setTheme} />
 
       {/* Main */}
       <main className="prodpage-main">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { SiteContent } from '../types/content'
 import { useTheme, type Theme } from '../hooks/useTheme'
 import { GdprBanner } from './GdprBanner'
+import { getNavLinks } from '../lib/navLinks'
 
 interface StaticPageProps {
   pageId: string
@@ -12,7 +13,7 @@ interface StaticPageProps {
   meta?: SiteContent['meta']
 }
 
-export function InfoPageNav({ nav, theme, setTheme }: { nav: SiteContent['nav']; theme: Theme; setTheme: (theme: Theme) => void }) {
+export function InfoPageNav({ nav, pages, theme, setTheme }: { nav: SiteContent['nav']; pages?: SiteContent['pages']; theme: Theme; setTheme: (theme: Theme) => void }) {
   const [scrolled, setScrolled] = useState(false)
   const [hash, setHash] = useState(() => window.location.hash)
   useEffect(() => {
@@ -26,11 +27,13 @@ export function InfoPageNav({ nav, theme, setTheme }: { nav: SiteContent['nav'];
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+  const links = getNavLinks({ nav, pages: pages ?? [] })
   return <header className={`static-page-nav site-nav ${scrolled ? 'is-scrolled' : ''}`}><div className="site-nav-inner">
     <a href="#" className="static-page-brand">{nav.logo ? <img src={nav.logo} alt={nav.brand} className="site-logo-img" /> : nav.brand}</a>
-    <nav className="site-main-nav">{nav.links.map((link, i) => <a key={i} href={link.href} className={link.href === hash ? 'active' : ''}>{link.label}</a>)}</nav>
+    <nav className="site-main-nav">{links.map((link, i) => <a key={i} href={link.href} className={link.href === hash ? 'active' : ''}>{link.label}</a>)}</nav>
     <div className="site-nav-right static-page-nav-right">
       {nav.phone && <a href={`tel:${nav.phone}`} className="site-nav-phone">{nav.phone}</a>}
+      {nav.ctaLabel && <a href={nav.ctaHref ?? '#'} className="site-nav-cta">{nav.ctaLabel}</a>}
       <button type="button" className="static-page-theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Farbschema wechseln">{theme === 'dark' ? '☀' : '◐'}</button>
     </div>
   </div></header>
