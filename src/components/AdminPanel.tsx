@@ -589,6 +589,7 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
   const [menuDrag, setMenuDrag] = useState<{ from: number; over: number } | null>(null)
   const [catDrag, setCatDrag] = useState<{ from: number; over: number } | null>(null)
   const catDragRef = useRef<{ from: number; over: number } | null>(null)
+  const catDragDidMove = useRef(false)
   const catListRef = useRef<HTMLDivElement>(null)
   const menuListRef = useRef<HTMLDivElement>(null)
   const [contactInbox, setContactInbox] = useState<ContactInboxItem[]>(() => loadInbox())
@@ -1472,23 +1473,25 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
                           : 0
                         const style = shift ? { transform: `translateY(${shift * 100}%) translateY(${shift * 8}px)` } : undefined
                         return (
-                          <div key={c.id} data-cat-row className={`panel-product-row${dragging ? ' is-dragging' : ''}`} style={style} onClick={() => !catDragRef.current && setEditingCategory(c.id)}>
+                          <div key={c.id} data-cat-row className={`panel-product-row${dragging ? ' is-dragging' : ''}`} style={style} onClick={() => { if (!catDragDidMove.current) setEditingCategory(c.id) }}>
                             <span
                               className="menu-grip cat-grip" title="Ziehen zum Verschieben" aria-hidden="true"
                               onPointerDown={e => {
                                 e.preventDefault(); e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId)
+                                catDragDidMove.current = false
                                 catDragRef.current = { from: i, over: i }; setCatDrag({ from: i, over: i })
                               }}
                               onPointerMove={e => {
                                 const d = catDragRef.current; if (!d) return
+                                catDragDidMove.current = true
                                 const over = catOverAt(e.clientY, d.from)
                                 if (over !== d.over) { catDragRef.current = { ...d, over }; setCatDrag({ ...d, over }) }
                               }}
                               onPointerUp={() => {
                                 const d = catDragRef.current; catDragRef.current = null; setCatDrag(null)
-                                if (d) reorderCategories(d.from, d.over)
+                                if (d && catDragDidMove.current) reorderCategories(d.from, d.over)
                               }}
-                              onPointerCancel={() => { catDragRef.current = null; setCatDrag(null) }}
+                              onPointerCancel={() => { catDragRef.current = null; catDragDidMove.current = false; setCatDrag(null) }}
                             >⠿</span>
                             <div className="panel-product-thumb">
                               {c.image ? <img src={c.image} alt={c.name} /> : <div className="panel-product-thumb-empty" />}
