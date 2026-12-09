@@ -321,7 +321,12 @@ type BrowserLevel = 'categories' | 'subcategories' | 'products'
 
 function parseBrowseHash(): { catId: string | null; subId: string | null } {
   const m = window.location.hash.match(/^#products\/([^/]+)(?:\/([^/]+))?$/)
-  return { catId: m ? decodeURIComponent(m[1]) : null, subId: m?.[2] ? decodeURIComponent(m[2]) : null }
+  // Kaputte Prozentcodierung (z. B. "#products/%") darf die Seite nicht abstürzen lassen.
+  try {
+    return { catId: m ? decodeURIComponent(m[1]) : null, subId: m?.[2] ? decodeURIComponent(m[2]) : null }
+  } catch {
+    return { catId: null, subId: null }
+  }
 }
 
 function resolveBrowse(categories: SiteContent['categories'], want: { catId: string | null; subId: string | null }): { catId: string | null; subId: string | null; level: BrowserLevel } {
@@ -343,7 +348,7 @@ function CategoryBrowser({ categories, products }: {
   categories: SiteContent['categories']
   products: SiteContent['products']
 }) {
-  const initial = resolveBrowse(categories, parseBrowseHash())
+  const [initial] = useState(() => resolveBrowse(categories, parseBrowseHash()))
   const [level, setLevel] = useState<BrowserLevel>(initial.level)
   const [activeCatId, setActiveCatId] = useState<string | null>(initial.catId)
   const [activeSubId, setActiveSubId] = useState<string | null>(initial.subId)
@@ -367,6 +372,7 @@ function CategoryBrowser({ categories, products }: {
     const sync = () => {
       const h = window.location.hash
       if (h === '#products' || h.startsWith('#products/')) applyBrowse(parseBrowseHash().catId, parseBrowseHash().subId)
+      else if (h === '' || h === '#') applyBrowse(null, null) // Browser-Zurück zur Startseite: Ansicht zurück auf die Übersicht
     }
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)

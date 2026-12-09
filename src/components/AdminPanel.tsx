@@ -906,14 +906,17 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
     items.splice(to, 0, moved)
     update('categories.items', items)
   }
-  const catOverAt = (clientY: number, fromIdx: number): number => {
-    if (!catListRef.current) return fromIdx
-    const rows = Array.from(catListRef.current.querySelectorAll<HTMLElement>('[data-cat-row]'))
-    for (let i = 0; i < rows.length; i++) {
-      const r = rows[i].getBoundingClientRect()
-      if (clientY < r.top + r.height / 2) return i
-    }
-    return rows.length - 1
+  // Zeilenmitten beim Start des Ziehens festhalten: Während des Ziehens verschieben Transforms die Zeilen,
+  // aktuelle Positionen würden das Ergebnis zurückkoppeln und Zielplätze überspringen.
+  const catMidsRef = useRef<number[]>([])
+  const captureCatMids = () => {
+    const rows = Array.from(catListRef.current?.querySelectorAll<HTMLElement>('[data-cat-row]') ?? [])
+    catMidsRef.current = rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2 })
+  }
+  const catOverAt = (clientY: number, _fromIdx: number): number => {
+    const mids = catMidsRef.current
+    for (let i = 0; i < mids.length; i++) if (clientY < mids[i]) return i
+    return Math.max(0, mids.length - 1)
   }
   const updateCategory = (id: string, field: keyof CategoryItem, value: unknown) => {
     update('categories.items', draft.categories.items.map(c => c.id === id ? { ...c, [field]: value } : c))
@@ -1473,12 +1476,13 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
                           : 0
                         const style = shift ? { transform: `translateY(${shift * 100}%) translateY(${shift * 8}px)` } : undefined
                         return (
-                          <div key={c.id} data-cat-row className={`panel-product-row${dragging ? ' is-dragging' : ''}`} style={style} onClick={() => { if (!catDragDidMove.current) setEditingCategory(c.id) }}>
+                          <div key={c.id} data-cat-row className={`panel-product-row${dragging ? ' is-dragging' : ''}`} style={style} onClick={() => { const wasDrag = catDragDidMove.current; catDragDidMove.current = false; if (!wasDrag) setEditingCategory(c.id) }}>
                             <span
                               className="menu-grip cat-grip" title="Ziehen zum Verschieben" aria-hidden="true"
                               onPointerDown={e => {
                                 e.preventDefault(); e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId)
                                 catDragDidMove.current = false
+                                captureCatMids()
                                 catDragRef.current = { from: i, over: i }; setCatDrag({ from: i, over: i })
                               }}
                               onPointerMove={e => {
