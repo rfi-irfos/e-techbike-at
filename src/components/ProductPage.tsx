@@ -101,18 +101,10 @@ export function ProductPage({ product, content, products = [] }: { product: Prod
 
   return (
     <div className="site prodpage" data-theme={theme} style={vars}>
-      <div className="prodpage-utility" aria-label="Servicevorteile">
-        <div><span>Direktimport aus Graz</span><span>Persönliche Beratung</span><span>Herstellergarantie</span></div>
-        <div><a href="#wie-kaufen">Service &amp; Hilfe</a><a href={`mailto:${contact.email}`}>Kontakt</a></div>
-      </div>
       <InfoPageNav nav={nav} theme={theme} setTheme={setTheme} />
 
       {/* Main */}
       <main className="prodpage-main">
-        <button type="button" className="prodpage-back" onClick={goBackToShop}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          Zurück
-        </button>
         <nav className="prodpage-breadcrumb" aria-label="Brotkrümelnavigation">
           <button type="button" onClick={goBackToShop}>Startseite</button><span>›</span>
           <button type="button" onClick={goBackToShop}>Sortiment</button><span>›</span>
@@ -151,7 +143,13 @@ export function ProductPage({ product, content, products = [] }: { product: Prod
               <div className="prod-modal-cat">{product.category}</div>
               {product.badge && <span className="prodpage-availability"><i />{product.badge}</span>}
             </div>
-            <h1 className="prodpage-name">{product.name}</h1>
+            <div className="prodpage-title-row">
+              <h1 className="prodpage-name">{product.name}</h1>
+              <button type="button" className="prodpage-back" onClick={goBackToShop}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Zurück
+              </button>
+            </div>
             <div className="prod-modal-price-row">
               <span className="prod-modal-price">{product.price}</span>
               {product.regularPrice && <span className="prod-modal-price-old">{product.regularPrice}</span>}
