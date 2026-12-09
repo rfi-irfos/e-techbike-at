@@ -77,6 +77,12 @@
     "title": "Für jeden das richtige Fahrzeug",
     "items": [
       {
+        "id": "cat-foldable-bikes",
+        "name": "Faltbare E-Bikes",
+        "sub": "",
+        "image": "uploads/Elektrofahrrad-E-Bike-Faltrad-Skyjet-Nitro-16-elektrofahrrad-e-bik-01.png"
+      },
+      {
         "id": "cat-cargo-bike-2rad",
         "name": "Cargo-Bike 2-Rad",
         "sub": "",
@@ -149,12 +155,6 @@
         "image": "uploads/Scheibenbremse-set-für-volta-VSXP-scheibenbremse-set-f-01.png"
       },
       {
-        "id": "cat-foldable-bikes",
-        "name": "Faltbare E-Bikes",
-        "sub": "",
-        "image": "uploads/Elektrofahrrad-E-Bike-Faltrad-Skyjet-Nitro-16-elektrofahrrad-e-bik-01.png"
-      },
-      {
         "id": "cat-kabinenroller",
         "name": "Kabinenroller",
         "sub": "",
@@ -202,7 +202,6 @@
     "title": "Sortiment — Bikelyshop Migration",
     "tabs": [
       "Alle",
-      "Faltbare E-Bikes",
       "Cargo-Bike 2-Rad",
       "Cargo-Bike 3-Rad",
       "City E-Bikes",
@@ -215,6 +214,7 @@
       "Ersatzteile REE1500 - Elektronik",
       "Ersatzteile",
       "Ersatzteile Fuer Rks R8",
+      "Faltbare E-Bikes",
       "Kabinenroller",
       "Ersatzteile GREE-08 - Kunststoff",
       "Ersatzteile REE1500 - Kunststoff",
