@@ -74,13 +74,13 @@
   },
   "categories": {
     "eyebrow": "Sortiment",
-    "title": "<div style=\"text-align: center;\"><span style=\"letter-spacing: -0.01em;\">Für jeden das richtige Fahrzeug</span></div>",
+    "title": "Für jeden das richtige Fahrzeug",
     "items": [
       {
         "id": "cat-foldable-bikes",
         "name": "Faltbare E-Bikes",
         "sub": "",
-        "image": "uploads/1796814443359-elektrofahrrad-e-bike-faltrad-schwarz-shimano-mx25-elektrofahrrad-e-bik-06.jpg"
+        "image": "uploads/Elektrofahrrad-E-Bike-Faltrad-schwarz-Shimano-MX25-elektrofahrrad-e-bik-04.jpg"
       },
       {
         "id": "cat-cargo-bike-2rad",

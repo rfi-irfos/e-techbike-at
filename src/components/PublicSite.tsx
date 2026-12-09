@@ -421,11 +421,13 @@ function CategoryBrowser({ categories, products }: {
       <div className={`site-browser-header${level === 'categories' ? ' site-browser-header--center' : ''}`}>
         {categories.eyebrow && level === 'categories' && <div className="site-eyebrow">{categories.eyebrow}</div>}
         <div className="site-browser-title-row">
-          <h2 className="site-browser-title">
-            {level === 'categories' && categories.title}
-            {level === 'subcategories' && activeCat?.name}
-            {level === 'products' && (activeSub?.name ?? activeCat?.name)}
-          </h2>
+          {level === 'categories'
+            // Der Builder speichert den Titel als HTML (z. B. mit Zentrier-div), daher sanitisiert rendern, nie als Klartext.
+            ? <h2 className="site-browser-title" dangerouslySetInnerHTML={{ __html: sanitizeHtml(categories.title, { stripLayout: true }) }} />
+            : <h2 className="site-browser-title">
+                {level === 'subcategories' && activeCat?.name}
+                {level === 'products' && (activeSub?.name ?? activeCat?.name)}
+              </h2>}
           {level !== 'categories' && (
             <button className="site-browser-back" onClick={goBack}>
               <IconBack />
