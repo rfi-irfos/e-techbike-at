@@ -74,7 +74,7 @@
   },
   "categories": {
     "eyebrow": "Sortiment",
-    "title": "Für jeden das richtige Fahrzeug",
+    "title": "<div style=\"text-align: center;\"><span style=\"letter-spacing: -0.01em;\">Für jeden das richtige Fahrzeug</span></div>",
     "items": [
       {
         "id": "cat-foldable-bikes",
