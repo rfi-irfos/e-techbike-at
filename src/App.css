@@ -1242,7 +1242,10 @@ button { cursor: pointer; font-family: inherit; }
   display: inline-flex; align-items: center; gap: 6px;
   background: none; border: 1.5px solid var(--border); border-radius: 8px;
   padding: 7px 14px; font-size: 13px; font-weight: 700; color: var(--text-soft);
-  transition: border-color .2s, color .2s; cursor: pointer; align-self: flex-start;
+  transition: border-color .2s, color .2s; cursor: pointer; flex-shrink: 0;
+}
+.site-browser-title-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
 .site-browser-back:hover { border-color: var(--primary); color: var(--primary); }
 .site-browser-title {

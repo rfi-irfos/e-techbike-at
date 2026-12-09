@@ -403,17 +403,19 @@ function CategoryBrowser({ categories, products }: {
     >
       {categories.eyebrow && level === 'categories' && <div className="site-eyebrow">{categories.eyebrow}</div>}
       <div className="site-browser-header">
-        {level !== 'categories' && (
-          <button className="site-browser-back" onClick={goBack}>
-            <IconBack />
-            Zurück
-          </button>
-        )}
-        <h2 className="site-browser-title">
-          {level === 'categories' && categories.title}
-          {level === 'subcategories' && activeCat?.name}
-          {level === 'products' && (activeSub?.name ?? activeCat?.name)}
-        </h2>
+        <div className="site-browser-title-row">
+          <h2 className="site-browser-title">
+            {level === 'categories' && categories.title}
+            {level === 'subcategories' && activeCat?.name}
+            {level === 'products' && (activeSub?.name ?? activeCat?.name)}
+          </h2>
+          {level !== 'categories' && (
+            <button className="site-browser-back" onClick={goBack}>
+              <IconBack />
+              Zurück
+            </button>
+          )}
+        </div>
         {level !== 'categories' && (
           <nav className="site-browser-breadcrumb" aria-label="Breadcrumb">
             <button onClick={() => { setActiveCatId(null); setActiveSubId(null); setLevel('categories') }}>Sortiment</button>
