@@ -3,7 +3,7 @@
 // browser. The admin authenticates writes with the password they already type.
 
 const BASE = 'https://api.github.com'
-const PROXY = 'https://rfi-write-proxy.fly.dev'
+const PROXY = 'https://proxy.rfi-irfos.com'
 const SITE = 'bikeshop' // identifies this site to the proxy
 
 export const OWNER   = import.meta.env.VITE_GH_OWNER   as string
