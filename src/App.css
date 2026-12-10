@@ -4197,6 +4197,6 @@ body.is-resizing-panel .builder-flyout { transition: none; }
 .mc-theme .pem-thumb-add { background: #1a1206; border-color: #5D9E2E; color: #B3E600; }
 .mc-theme .pem-thumb-add:hover { background: #2a2010; border-color: #B3E600; }
 .mc-theme .pem-variant-group { background: #2a2010; border-color: #5D9E2E; border-radius: 0; }
-.mc-theme .pem-btn-ghost:hover, .mc-theme .pem-img-btn:hover { background: #3a3020; color: #fff; }
+.mc-theme .pem-btn-ghost:hover { background: #3a3020; color: #fff; }
 .mc-theme .pem-delete-btn { background: #2a1010; border-color: #8a3030; color: #ff8080; border-radius: 0; }
 .mc-theme .pem-btn-ghost { background: #1a1206; border: 1px solid #5D9E2E; color: #d8d0b0; border-radius: 0; }

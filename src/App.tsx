@@ -26,7 +26,7 @@ function getRoute(hash: string) {
 }
 
 export default function App() {
-  const { content, loading, saving, save, uploadImage, uploadError } = useContent()
+  const { content, loading, loadFailed, saving, save, uploadImage, uploadError } = useContent()
   const { user, login, logout } = useAuth()
   const [route, setRoute] = useState(() => getRoute(window.location.hash))
 
@@ -63,6 +63,7 @@ export default function App() {
         content={content}
         user={user}
         saving={saving}
+        loadFailed={loadFailed}
         onSave={save}
         onUpload={uploadImage}
         uploadErrorMsg={uploadError}

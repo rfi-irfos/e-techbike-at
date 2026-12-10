@@ -1,3 +1,4 @@
+import { merge3 } from '../lib/merge3'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { getNavLinks } from '../lib/navLinks'
 import type { SiteContent, SectionId, ProductItem, NewsItem, CategoryItem, TrustItem, FeatureItem, PageItem, AboutStat, CertificateItem } from '../types/content'
@@ -12,7 +13,8 @@ interface Props {
   content: SiteContent
   user: User
   saving: boolean
-  onSave: (c: SiteContent) => Promise<boolean>
+  onSave: (c: SiteContent) => Promise<SiteContent | null>
+  loadFailed?: boolean
   onUpload: (f: File) => Promise<string | null>
   uploadErrorMsg?: string | null
   onLogout: () => void
@@ -562,7 +564,7 @@ const DEVICE_OPTS: { id: DeviceView; label: string; icon: React.ReactNode }[] = 
   { id: 'mobile', label: 'Mobil', icon: <IconMobile /> },
 ]
 
-export function AdminPanel({ content, user: _user, saving, onSave, onUpload, uploadErrorMsg, onLogout }: Props) {
+export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, onUpload, uploadErrorMsg, onLogout }: Props) {
   const [draft, setDraft] = useState<SiteContent>(content)
   const [activeTab, setActiveTab] = useState<PanelTab>('products')
   const [panelOpen, setPanelOpen] = useState(true)
@@ -570,6 +572,7 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
   const [uploadTarget, setUploadTarget] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState(false)
+  const pendingUploads = useRef(0)
   const [errorToast, setErrorToast] = useState<string | null>(null)
   useEffect(() => {
     if (!uploadErrorMsg) return
@@ -761,8 +764,12 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
     if (saving) return false
     if (!isDirty) return true
     setSaveError(false)
-    const ok = await onSave(draft)
-    if (ok) {
+    const sent = draft
+    const saved = await onSave(sent)
+    if (saved) {
+      // Wurde mit einem neueren Repo-Stand zusammengeführt, den Entwurf nachziehen;
+      // Eingaben, die während des Speicherns dazukamen, bleiben erhalten.
+      if (saved !== sent) setDraft(cur => (cur === sent ? saved : merge3(sent, cur, saved) as SiteContent))
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
       if (mcTheme) triggerAchievement('Website gespeichert — Veröffentlichung läuft')
@@ -817,14 +824,21 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
   const addProductImages = async (id: string, files: File[]) => {
     const imgs = files.filter(f => f.type.startsWith('image/'))
     if (imgs.length === 0) return
+    // Mehrere Foto-Stapel können sich überlappen: erst wenn alle fertig sind, endet „lädt hoch“.
+    if (pendingUploads.current === 0) setUploadError(false)
+    pendingUploads.current++
     setUploading(true)
     const urls: string[] = []
-    for (const f of imgs) {
-      const url = await onUpload(f)
-      if (url) urls.push(url)
+    try {
+      for (const f of imgs) {
+        const url = await onUpload(f)
+        if (url) urls.push(url)
+      }
+    } finally {
+      pendingUploads.current--
+      if (pendingUploads.current === 0) setUploading(false)
     }
-    setUploading(false)
-    setUploadError(urls.length < imgs.length)
+    if (urls.length < imgs.length) setUploadError(true)
     if (urls.length === 0) return
     setDraft(prev => ({
       ...prev,
@@ -1888,10 +1902,10 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
         </nav>
       </div>
 
-      {(isDirty || saved || saveError) && (
+      {(isDirty || saved || saveError || loadFailed) && (
         <div className="builder-savebar" role="status" aria-live="polite">
           <span className="builder-savebar-text">
-            {saveError ? 'Speichern fehlgeschlagen' : saved && !isDirty ? 'Gespeichert, die Seite wird aktualisiert' : 'Noch nicht gespeichert'}
+            {loadFailed ? 'Inhalte konnten nicht geladen werden. Speichern ist gesperrt, bitte Seite neu laden.' : saveError ? 'Speichern fehlgeschlagen' : saved && !isDirty ? 'Gespeichert, die Seite wird aktualisiert' : 'Noch nicht gespeichert'}
           </span>
           <button className="builder-discard-btn" onClick={handleDiscard} disabled={!isDirty || saving}>Verwerfen</button>
           <button
@@ -2149,22 +2163,31 @@ function ProductEditModal({
     u('specs', (product.specs ?? []).filter((_, idx) => idx !== i))
   }
 
+  const busy = saving || publishing || uploading
+  // Während Speichern/Upload nicht schließen: der Schließen-Pfad verwirft neue
+  // Produkte aus dem Entwurf, der laufende Speichervorgang hätte sie aber schon live.
+  const safeClose = () => { if (!busy) onClose() }
+
   const handlePublish = async () => {
     if (nameMissing) { setShowMissing(true); return }
+    if (busy) return
     setPublishing(true)
-    await onPublish() // schließt bei Erfolg selbst; bei Fehler bleibt das Modal offen
-    setPublishing(false)
+    try {
+      await onPublish() // schließt bei Erfolg selbst; bei Fehler bleibt das Modal offen
+    } finally {
+      setPublishing(false)
+    }
   }
 
   const iconX = <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
 
   return (
-    <div className="pem-overlay" onClick={onClose}>
+    <div className="pem-overlay" onClick={safeClose}>
       <div className="pem pem-wide" onClick={e => e.stopPropagation()}>
 
         <div className="pem-header">
           <span className="pem-title">{isNew ? 'Neues Produkt' : 'Produkt bearbeiten'}</span>
-          <button className="pem-close" onClick={onClose} title="Schließen">
+          <button className="pem-close" onClick={safeClose} title="Schließen">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
@@ -2341,7 +2364,7 @@ function ProductEditModal({
 
         <div className="pem-footer">
           {isNew ? (
-            <button className="pem-btn-ghost" onClick={onClose}>Abbrechen</button>
+            <button className="pem-btn-ghost" onClick={safeClose}>Abbrechen</button>
           ) : confirmDelete ? (
             <div className="pem-delete-confirm">
               <span>Wirklich löschen?</span>
@@ -2355,9 +2378,9 @@ function ProductEditModal({
             </button>
           )}
           <div className="pem-footer-right">
-            {!isNew && <button className="pem-btn-ghost" onClick={onClose}>Schließen</button>}
-            <button className="pem-btn-primary pem-btn-green" onClick={handlePublish} disabled={saving || publishing}>
-              {publishing ? 'Wird gespeichert …' : isNew ? 'Produkt veröffentlichen' : 'Speichern & veröffentlichen'}
+            {!isNew && <button className="pem-btn-ghost" onClick={safeClose}>Schließen</button>}
+            <button className="pem-btn-primary pem-btn-green" onClick={handlePublish} disabled={busy}>
+              {publishing ? 'Wird gespeichert …' : uploading ? 'Fotos werden hochgeladen …' : isNew ? 'Produkt veröffentlichen' : 'Speichern & veröffentlichen'}
             </button>
           </div>
         </div>

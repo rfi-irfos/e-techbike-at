@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import type { SiteContent } from '../types/content'
-import { ghRead, ghWrite, b64Encode, CONTENT_PATH, UPLOADS_DIR } from '../lib/github'
+import { ghRead, ghReadText, ghWrite, b64Encode, CONTENT_PATH, UPLOADS_DIR } from '../lib/github'
+import { merge3 } from '../lib/merge3'
 
 // The write-proxy caps the whole JSON request body at 5MB (server.js), and the image
 // is base64-encoded inside it (~1.37x inflation) — so raw files above ~3MB fail there
@@ -39,6 +40,11 @@ export function useContent() {
   const [saving, setSaving]     = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const shaRef = useRef<string | null>(null)
+  // Stand, auf dem der Admin-Entwurf aufbaut (Basis für den Drei-Wege-Merge).
+  const baseRef = useRef<SiteContent | null>(null)
+  // true, wenn content.json nicht geladen werden konnte und nur Demo-Inhalte da sind:
+  // dann wird Speichern gesperrt, sonst überschreibt die Demo den Live-Katalog.
+  const [loadFailed, setLoadFailed] = useState(false)
 
   useEffect(() => {
     ;(async () => {
@@ -49,9 +55,12 @@ export function useContent() {
         // silently served stale bundled demo content with no visible error.
         const res = await fetch(`${import.meta.env.BASE_URL}content.json`, { cache: 'no-store' })
         if (!res.ok) throw new Error('missing')
-        setContent(await res.json())
+        const loaded = await res.json()
+        baseRef.current = loaded
+        setContent(loaded)
       } catch {
         const { defaultContent } = await import('../types/defaultContent')
+        setLoadFailed(true)
         setContent(defaultContent)
       } finally {
         setLoading(false)
@@ -71,35 +80,57 @@ export function useContent() {
     return shaRef.current
   }, [])
 
-  const save = useCallback(async (updated: SiteContent): Promise<boolean> => {
+  // Speichert den Entwurf. Vorher wird der aktuelle Repo-Stand gelesen: hat sich
+  // content.json seit dem Laden geändert (direkter git push, zweiter Admin-Tab),
+  // werden die lokalen Änderungen per Drei-Wege-Merge darauf gelegt, statt den
+  // fremden Stand zu überschreiben. Rückgabe: der tatsächlich gespeicherte Inhalt.
+  const save = useCallback(async (updated: SiteContent): Promise<SiteContent | null> => {
+    if (loadFailed) {
+      console.error('Save blocked: content.json was not loaded, editing demo content')
+      return null
+    }
     setSaving(true)
     try {
-      const b64 = b64Encode(JSON.stringify(updated, null, 2))
-      const sha = await ensureSha()
-      try {
-        const file = await ghWrite(CONTENT_PATH, b64, sha, 'content: update via admin panel')
-        shaRef.current = file?.sha ?? null
-      } catch (e) {
-        // Stale sha (someone else — e.g. a direct git push — updated content.json
-        // since this tab loaded): refetch the current sha and retry once.
-        if (e instanceof Error && e.message.includes('(409)')) {
-          shaRef.current = null
-          const freshSha = await ensureSha()
-          const file = await ghWrite(CONTENT_PATH, b64, freshSha, 'content: update via admin panel')
-          shaRef.current = file?.sha ?? null
-        } else {
-          throw e
+      const msg = 'content: update via admin panel'
+      const writeMerged = async (): Promise<SiteContent> => {
+        let sha: string | null
+        let toWrite = updated
+        try {
+          const remote = await ghReadText(CONTENT_PATH)
+          sha = remote.sha
+          const remoteContent = JSON.parse(remote.text) as SiteContent
+          if (baseRef.current && JSON.stringify(remoteContent) !== JSON.stringify(baseRef.current)) {
+            toWrite = merge3(baseRef.current, updated, remoteContent) as SiteContent
+          }
+        } catch (e) {
+          // Lesen fehlgeschlagen (z. B. API-Limit): mit bekanntem sha schreiben;
+          // ist er veraltet, antwortet GitHub mit 409 und es wird nichts überschrieben.
+          console.warn('Remote read before save failed:', e)
+          sha = await ensureSha()
         }
+        const file = await ghWrite(CONTENT_PATH, b64Encode(JSON.stringify(toWrite, null, 2)), sha, msg)
+        shaRef.current = file?.sha ?? null
+        return toWrite
       }
-      setContent(updated)
-      return true
+      let saved: SiteContent
+      try {
+        saved = await writeMerged()
+      } catch (e) {
+        // 409: zwischen Lesen und Schreiben kam eine Änderung dazu → einmal neu mergen.
+        if (!(e instanceof Error && e.message.includes('(409)'))) throw e
+        shaRef.current = null
+        saved = await writeMerged()
+      }
+      baseRef.current = saved
+      setContent(saved)
+      return saved
     } catch (e) {
       console.error('Save failed:', e)
-      return false
+      return null
     } finally {
       setSaving(false)
     }
-  }, [ensureSha])
+  }, [ensureSha, loadFailed])
 
   const uploadImage = useCallback(async (file: File): Promise<string | null> => {
     setUploadError(null)
@@ -141,5 +172,5 @@ export function useContent() {
     })
   }, [])
 
-  return { content, loading, saving, save, uploadImage, uploadError }
+  return { content, loading, loadFailed, saving, save, uploadImage, uploadError }
 }

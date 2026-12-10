@@ -36,6 +36,18 @@ export async function ghRead(path: string): Promise<GHFile> {
   return res.json()
 }
 
+// Aktueller Stand einer Datei inkl. sha, frisch von der API (kein CDN-Cache).
+// Die Contents-API liefert den Inhalt nur bis 1 MB mit; darüber per Blob-Endpunkt.
+export async function ghReadText(path: string): Promise<{ sha: string; text: string }> {
+  const f = await ghRead(path)
+  if (f.content) return { sha: f.sha, text: b64Decode(f.content) }
+  const res = await fetch(`${BASE}/repos/${OWNER}/${REPO}/git/blobs/${f.sha}`, {
+    headers: { ...readHeaders, Accept: 'application/vnd.github.raw+json' },
+  })
+  if (!res.ok) throw new Error(`GitHub API ${res.status} reading blob ${path}`)
+  return { sha: f.sha, text: await res.text() }
+}
+
 // Writes go through the proxy, which holds the token server-side.
 export async function ghWrite(path: string, b64: string, sha: string | null, message: string): Promise<GHFile> {
   const res = await fetch(`${PROXY}/write`, {
