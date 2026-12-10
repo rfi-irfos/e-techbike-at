@@ -757,18 +757,20 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
     })
   }
 
-  const handleSave = async () => {
-    if (!isDirty || saving) return
+  const handleSave = async (): Promise<boolean> => {
+    if (saving) return false
+    if (!isDirty) return true
     setSaveError(false)
     const ok = await onSave(draft)
     if (ok) {
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
       if (mcTheme) triggerAchievement('Website gespeichert — Veröffentlichung läuft')
-    } else {
-      setSaveError(true)
-      setTimeout(() => setSaveError(false), 3500)
+      return true
     }
+    setSaveError(true)
+    setTimeout(() => setSaveError(false), 3500)
+    return false
   }
 
   const handleDiscard = () => {
@@ -1934,7 +1936,14 @@ export function AdminPanel({ content, user: _user, saving, onSave, onUpload, upl
             onSetImages={setProductImages}
             uploading={uploading}
             onClose={closeProductModal}
-            onPublish={async () => { await handleSave(); setNewProductId(null) }}
+            onPublish={async () => {
+              // Erfolgreich gespeichert: Modal hier schließen, NICHT über closeProductModal,
+              // denn dessen Closure kennt newProductId noch und würde das frisch
+              // veröffentlichte Produkt wieder aus dem Entwurf löschen.
+              const ok = await handleSave()
+              if (ok) { setNewProductId(null); setProductModal(null) }
+              return ok
+            }}
           />
         )
       })()}
@@ -2105,7 +2114,7 @@ function ProductEditModal({
   onSetImages: (id: string, images: string[]) => void
   uploading: boolean
   onClose: () => void
-  onPublish: () => Promise<void>
+  onPublish: () => Promise<boolean>
 }) {
   // Doppelte Fotos nur einmal zeigen
   const gallery = [...new Set(product.images?.length ? product.images : (product.image ? [product.image] : []))]
@@ -2143,9 +2152,8 @@ function ProductEditModal({
   const handlePublish = async () => {
     if (nameMissing) { setShowMissing(true); return }
     setPublishing(true)
-    await onPublish()
+    await onPublish() // schließt bei Erfolg selbst; bei Fehler bleibt das Modal offen
     setPublishing(false)
-    onClose()
   }
 
   const iconX = <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
