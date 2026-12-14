@@ -3604,7 +3604,6 @@ button { cursor: pointer; font-family: inherit; }
   background: #fff; border: 1.5px solid #e4e4e4; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.14);
   padding: 6px; display: flex; flex-direction: column; gap: 1px;
 }
-.builder-filter-label { padding: 6px 10px 3px; font-size: 11.5px; font-weight: 700; color: #6b7280; }
 .builder-filter-item {
   display: flex; justify-content: space-between; align-items: center; width: 100%;
   padding: 8px 10px; border: none; border-radius: 7px; background: none;
@@ -3612,11 +3611,17 @@ button { cursor: pointer; font-family: inherit; }
 }
 .builder-filter-item:hover, .builder-filter-item.is-selected { background: #f1f8ec; color: #2F6B16; }
 .builder-filter-item.is-selected::after { content: '✓'; font-weight: 800; }
-.builder-filter-foot {
-  display: flex; justify-content: space-between; align-items: center; gap: 8px;
-  margin-top: 4px; padding: 8px 10px 4px; border-top: 1px solid #f0f0f0; font-size: 11.5px; color: #6b7280;
+/* Zeile unter der Suche: zeigt die aktive Ansicht, ✕ stellt die Standardansicht wieder her */
+.panel-product-view {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
+  margin: 6px 8px 0; padding: 5px 6px 5px 10px; border-radius: 8px; background: #f1f8ec;
+  font-size: 12px; font-weight: 700; color: #2F6B16;
 }
-.builder-filter-reset { background: none; border: none; padding: 0; font-size: 11.5px; font-weight: 700; color: #2F6B16; text-decoration: underline; cursor: pointer; }
+.panel-product-view button {
+  width: 22px; height: 22px; border: none; border-radius: 6px; background: transparent;
+  font-size: 12px; font-weight: 800; color: #2F6B16; cursor: pointer;
+}
+.panel-product-view button:hover { background: #2F6B16; color: #fff; }
 
 .builder-rail {
   flex-shrink: 0; width: 92px; display: flex; flex-direction: column; gap: 2px;
@@ -3963,12 +3968,12 @@ body.is-resizing-panel .builder-flyout { transition: none; }
 .mc-theme .builder-flyout-filter.is-on { background: #2D6020; color: #ffff55; border-top-color: #5DC845; border-left-color: #5DC845; border-bottom-color: #1A3D22; border-right-color: #1A3D22; }
 .mc-theme .builder-flyout-filter.is-on::after { border-radius: 0; background: #FFFF55; border-color: #5a3010; }
 .mc-theme .builder-filter-menu { background: #373737; border: 2px solid #5A5A5A; border-radius: 0; box-shadow: 4px 4px 0 #111; }
-.mc-theme .builder-filter-label { color: #AAAAAA; font-family: 'Courier New', monospace; font-size: 10px; }
 .mc-theme .builder-filter-item { color: #DDDDDD; font-family: 'Courier New', monospace; font-size: 11px; border-radius: 0; }
 .mc-theme .builder-filter-item:hover { background: #5555AA; color: #FFFF55; }
 .mc-theme .builder-filter-item.is-selected { background: #2D6020; color: #FFFF55; }
-.mc-theme .builder-filter-foot { border-top-color: #5A5A5A; color: #AAAAAA; font-family: 'Courier New', monospace; font-size: 10px; }
-.mc-theme .builder-filter-reset { color: #FFFF55; }
+.mc-theme .panel-product-view { border-radius: 0; background: #2D6020; color: #FFFF55; font-family: 'Courier New', monospace; font-size: 11px; }
+.mc-theme .panel-product-view button { border-radius: 0; color: #FFFF55; }
+.mc-theme .panel-product-view button:hover { background: #5555AA; color: #FFFF55; }
 .mc-theme .builder-flyout .builder-panel-body { background: repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0, rgba(0,0,0,.06) 1px, transparent 1px, transparent 8px), repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0, rgba(0,0,0,.06) 1px, transparent 1px, transparent 8px), #8b8b8b; }
 
 .mc-theme .entry-card, .mc-theme .panel-inline-item {

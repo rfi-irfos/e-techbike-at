@@ -1,6 +1,6 @@
 import { merge3 } from '../lib/merge3'
 import { isUnavailable } from '../lib/availability'
-import { PRODUCT_SORTS, PRODUCT_FILTERS, filterProducts, sortProducts, groupByCategory, type ProductSort, type ProductFilter } from '../lib/productView'
+import { PRODUCT_VIEWS, applyProductView, type ProductView } from '../lib/productView'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { getNavLinks } from '../lib/navLinks'
 import type { SiteContent, SectionId, ProductItem, NewsItem, CategoryItem, TrustItem, FeatureItem, PageItem, AboutStat, CertificateItem } from '../types/content'
@@ -588,8 +588,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
   const [device, setDevice] = useState<DeviceView>('desktop')
   const [productModal, setProductModal] = useState<string | null>(null)
   const [productQuery, setProductQuery] = useState('')
-  const [productSort, setProductSort] = useState<ProductSort>('category')
-  const [productFilter, setProductFilter] = useState<ProductFilter>('all')
+  const [productView, setProductView] = useState<ProductView>('category')
   // Filter-Menü in der Kopfzeile: gemerkt wird der Bereich, für den es offen ist. So klappt es
   // beim Wechsel des Bereichs von selbst zu, ohne dass ein Effekt es zurücksetzen muss.
   const [filterOpenFor, setFilterOpenFor] = useState<PanelTab | null>(null)
@@ -1272,37 +1271,29 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
             <div className="builder-flyout-actions">
               {activeTab === 'products' && (() => {
                 const open = filterOpenFor === 'products'
-                const total = draft.products?.items?.length ?? 0
-                const shown = filterProducts(draft.products?.items ?? [], productQuery, productFilter).length
-                const changed = productSort !== 'category' || productFilter !== 'all'
+                const changed = productView !== 'category'
                 return (
                   <div className="builder-filter-wrap" ref={filterRef}>
                     <button
                       className={`builder-flyout-filter${changed ? ' is-on' : ''}${open ? ' is-open' : ''}`}
                       onClick={() => setFilterOpenFor(open ? null : 'products')}
-                      title="Filtern und sortieren" aria-label="Filtern und sortieren" aria-expanded={open} aria-haspopup="dialog"
+                      title="Filtern und sortieren" aria-label="Filtern und sortieren" aria-expanded={open} aria-haspopup="menu"
                     >
                       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg>
                     </button>
                     {open && (
-                      <div className="builder-filter-menu" role="dialog" aria-label="Produkte filtern und sortieren">
-                        <div className="builder-filter-label">Sortieren</div>
-                        {PRODUCT_SORTS.map(s => (
-                          <button key={s.id} className={`builder-filter-item${productSort === s.id ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={productSort === s.id} onClick={() => setProductSort(s.id)}>
-                            {s.label}
+                      // Ein Klick wählt die Ansicht, wendet sie sofort an und schließt das Menü.
+                      <div className="builder-filter-menu" role="menu" aria-label="Produkte filtern und sortieren">
+                        {PRODUCT_VIEWS.map(v => (
+                          <button
+                            key={v.id}
+                            className={`builder-filter-item${productView === v.id ? ' is-selected' : ''}`}
+                            role="menuitemradio" aria-checked={productView === v.id}
+                            onClick={() => { setProductView(v.id); setFilterOpenFor(null) }}
+                          >
+                            {v.label}
                           </button>
                         ))}
-                        <div className="builder-add-sep" />
-                        <div className="builder-filter-label">Anzeigen</div>
-                        {PRODUCT_FILTERS.map(f => (
-                          <button key={f.id} className={`builder-filter-item${productFilter === f.id ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={productFilter === f.id} onClick={() => setProductFilter(f.id)}>
-                            {f.label}
-                          </button>
-                        ))}
-                        <div className="builder-filter-foot">
-                          <span>{shown} von {total} Produkten</span>
-                          {changed && <button className="builder-filter-reset" onClick={() => { setProductSort('category'); setProductFilter('all') }}>Zurücksetzen</button>}
-                        </div>
                       </div>
                     )}
                   </div>
@@ -1321,14 +1312,10 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
             {/* ── PRODUCTS TAB ──────────────────────────────────────────── */}
             {activeTab === 'products' && (() => {
               // Standard: gruppiert nach Kategorie (Reihenfolge wie die Kachelreihenfolge auf der Seite),
-              // darin verfügbare Produkte zuerst. Über den Filter-Knopf oben: andere Sortierung
-              // als flache Liste und Filter nach Verfügbarkeit.
+              // darin verfügbare Produkte zuerst. Weitere Ansichten wählt der Filter-Knopf oben.
               const all = draft.products?.items ?? []
-              const hits = filterProducts(all, productQuery, productFilter)
-              const grouped = productSort === 'category'
-              const groups = grouped
-                ? groupByCategory(hits, (draft.categories?.items ?? []).map(c => c.name))
-                : [{ name: '', items: sortProducts(hits, productSort) }]
+              const { grouped, groups, count } = applyProductView(all, productView, productQuery, (draft.categories?.items ?? []).map(c => c.name))
+              const viewLabel = PRODUCT_VIEWS.find(v => v.id === productView)?.label
               const productRow = (p: ProductItem) => (
                 <div
                   key={p.id}
@@ -1360,9 +1347,15 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
                       aria-label="Produkt suchen"
                     />
                   </div>
+                  {productView !== 'category' && (
+                    <div className="panel-product-view">
+                      <span>{viewLabel} · {count} von {all.length}</span>
+                      <button onClick={() => setProductView('category')} title="Zurück zur Standardansicht" aria-label="Ansicht zurücksetzen">✕</button>
+                    </div>
+                  )}
 
                   <div className="panel-product-list">
-                    {hits.length === 0 && <p className="panel-product-none">Kein Produkt gefunden.</p>}
+                    {count === 0 && <p className="panel-product-none">Kein Produkt gefunden.</p>}
                     {groups.map(g => (
                       <div key={g.name || '__flat'} className="panel-product-group">
                         {grouped && (
