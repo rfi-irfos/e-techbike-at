@@ -83,16 +83,28 @@
         "image": "uploads/Elektrofahrrad-E-Bike-Faltrad-schwarz-Shimano-MX25-elektrofahrrad-e-bik-04.jpg"
       },
       {
-        "id": "cat-cargo-bike-2rad",
-        "name": "Cargo-Bike 2-Rad",
+        "id": "cat-e-scooter-45km-h",
+        "name": "E-Scooter 45 km/h",
         "sub": "",
-        "image": "uploads/E-Lastenrad-Cargobike-Familie-C-MITTELMOTOR-ELEKTR-e-lastenrad-cargobik-01-1.jpg"
+        "image": "uploads/Bikely-E-FAHRRAD-E-SCOOTER-ELEKTRISCHER-ROLLER-ZL9-bikely-e-fahrrad-e-s-02-1.jpg"
       },
       {
-        "id": "cat-cargo-bike-3rad",
-        "name": "Cargo-Bike 3-Rad",
+        "id": "cat-e-scooter-25km-h",
+        "name": "E-Scooter 25 km/h",
         "sub": "",
-        "image": "uploads/E-Lastenrad-Cargobike-HinterMOTOR-ELEKTROFAHRRAD-E-e-lastenrad-cargobik-01-1.jpg"
+        "image": "uploads/1790249616165-801af6c6-b587-4042-9f67-6d75e21852e4.jpg.avif"
+      },
+      {
+        "id": "cat-e-motorrad",
+        "name": "E-Motorrad",
+        "sub": "",
+        "image": "uploads/E-Motorrad-Mars-100-kmh-6000-Watt-e-motorrad-mars-100--02.jpg"
+      },
+      {
+        "id": "cat-e-seniorenmobil",
+        "name": "E-Seniorenmobil",
+        "sub": "",
+        "image": "uploads/Bikely-N3Kuba-GRAPE-25-MAX-bikely-n3-kuba-grape-02.png"
       },
       {
         "id": "cat-city-e-bikes",
@@ -107,40 +119,28 @@
         "image": "uploads/Bikely-E-Dreirad-Transporter-VT5--72V-2545-kmh-bikely-e-dreirad-tra-02-1.jpg"
       },
       {
-        "id": "cat-e-motorrad",
-        "name": "E-Motorrad",
+        "id": "cat-kabinenroller",
+        "name": "Kabinenroller",
         "sub": "",
-        "image": "uploads/E-Motorrad-Mars-100-kmh-6000-Watt-e-motorrad-mars-100--02.jpg"
+        "image": "uploads/E-Mobil-FUTURA-TWO-Li-e-mobil-futura-two-l-02.jpg"
       },
       {
-        "id": "cat-e-scooter-25km-h",
-        "name": "E-Scooter 25 km/h",
+        "id": "cat-cargo-bike-2rad",
+        "name": "Cargo-Bike 2-Rad",
         "sub": "",
-        "image": "uploads/1790249616165-801af6c6-b587-4042-9f67-6d75e21852e4.jpg.avif"
+        "image": "uploads/E-Lastenrad-Cargobike-Familie-C-MITTELMOTOR-ELEKTR-e-lastenrad-cargobik-01-1.jpg"
       },
       {
-        "id": "cat-e-scooter-45km-h",
-        "name": "E-Scooter 45 km/h",
+        "id": "cat-cargo-bike-3rad",
+        "name": "Cargo-Bike 3-Rad",
         "sub": "",
-        "image": "uploads/Bikely-E-FAHRRAD-E-SCOOTER-ELEKTRISCHER-ROLLER-ZL9-bikely-e-fahrrad-e-s-02-1.jpg"
+        "image": "uploads/E-Lastenrad-Cargobike-HinterMOTOR-ELEKTROFAHRRAD-E-e-lastenrad-cargobik-01-1.jpg"
       },
       {
-        "id": "cat-e-seniorenmobil",
-        "name": "E-Seniorenmobil",
+        "id": "cat-lithium-akkus",
+        "name": "Lithium-Akkus",
         "sub": "",
-        "image": "uploads/Bikely-N3Kuba-GRAPE-25-MAX-bikely-n3-kuba-grape-02.png"
-      },
-      {
-        "id": "cat-elektronik---ersatzteile-gree-08-f52",
-        "name": "Ersatzteile GREE-08 - Elektronik",
-        "sub": "",
-        "image": "uploads/Alarmset-GREE-08-F52-alarmset-gree-08-f52-02.jpg"
-      },
-      {
-        "id": "cat-elektronik---ersatzteile-ree1500-x3be",
-        "name": "Ersatzteile REE1500 - Elektronik",
-        "sub": "",
-        "image": "uploads/Elektronik-Ersatzteile-Ree1500-elektronik-ersatztei-18-1.jpg"
+        "image": "uploads/Lithium-Akku-48V-24Ah-14s-1152-Wh-Akkupack-incl-10-lithium-akku-48v-24a-02.jpg"
       },
       {
         "id": "cat-ersatzteile",
@@ -149,16 +149,22 @@
         "image": "uploads/Bleigel-Akku-12v-20ah-Bleibatterie-bleigel-akku-12v-20a-01.png"
       },
       {
+        "id": "cat-elektronik---ersatzteile-ree1500-x3be",
+        "name": "Ersatzteile REE1500 - Elektronik",
+        "sub": "",
+        "image": "uploads/Elektronik-Ersatzteile-Ree1500-elektronik-ersatztei-18-1.jpg"
+      },
+      {
+        "id": "cat-elektronik---ersatzteile-gree-08-f52",
+        "name": "Ersatzteile GREE-08 - Elektronik",
+        "sub": "",
+        "image": "uploads/Alarmset-GREE-08-F52-alarmset-gree-08-f52-02.jpg"
+      },
+      {
         "id": "cat-ersatzteile-fuer-rks-r8",
         "name": "Ersatzteile Fuer Rks R8",
         "sub": "",
         "image": "uploads/Scheibenbremse-set-für-volta-VSXP-scheibenbremse-set-f-01.png"
-      },
-      {
-        "id": "cat-kabinenroller",
-        "name": "Kabinenroller",
-        "sub": "",
-        "image": "uploads/E-Mobil-FUTURA-TWO-Li-e-mobil-futura-two-l-02.jpg"
       },
       {
         "id": "cat-kunststoff-body---ersatzteile-gree08-f52",
@@ -171,12 +177,6 @@
         "name": "Ersatzteile REE1500 - Kunststoff",
         "sub": "",
         "image": "uploads/Kunststoff-Body-Ersatzteile-Ree1500-kunststoff-body--ers-36-1.jpg"
-      },
-      {
-        "id": "cat-lithium-akkus",
-        "name": "Lithium-Akkus",
-        "sub": "",
-        "image": "uploads/Lithium-Akku-48V-24Ah-14s-1152-Wh-Akkupack-incl-10-lithium-akku-48v-24a-02.jpg"
       },
       {
         "id": "cat-mechanik---ersatzteile-my-force-qj",
