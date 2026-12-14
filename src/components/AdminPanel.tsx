@@ -1,4 +1,6 @@
 import { merge3 } from '../lib/merge3'
+import { isUnavailable } from '../lib/availability'
+import { PRODUCT_SORTS, PRODUCT_FILTERS, filterProducts, sortProducts, groupByCategory, type ProductSort, type ProductFilter } from '../lib/productView'
 import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { getNavLinks } from '../lib/navLinks'
 import type { SiteContent, SectionId, ProductItem, NewsItem, CategoryItem, TrustItem, FeatureItem, PageItem, AboutStat, CertificateItem } from '../types/content'
@@ -585,6 +587,13 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
   const [editingCategory, setEditingCategory] = useState<string | null>(null)
   const [device, setDevice] = useState<DeviceView>('desktop')
   const [productModal, setProductModal] = useState<string | null>(null)
+  const [productQuery, setProductQuery] = useState('')
+  const [productSort, setProductSort] = useState<ProductSort>('category')
+  const [productFilter, setProductFilter] = useState<ProductFilter>('all')
+  // Filter-Menü in der Kopfzeile: gemerkt wird der Bereich, für den es offen ist. So klappt es
+  // beim Wechsel des Bereichs von selbst zu, ohne dass ein Effekt es zurücksetzen muss.
+  const [filterOpenFor, setFilterOpenFor] = useState<PanelTab | null>(null)
+  const filterRef = useRef<HTMLDivElement>(null)
   const [newProductId, setNewProductId] = useState<string | null>(null)
   const [addModal, setAddModal] = useState<Exclude<AddType, 'product'> | null>(null)
   const [panelWidth, setPanelWidth] = useState(400)
@@ -629,6 +638,17 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [addMenuOpen])
+
+  useEffect(() => {
+    if (!filterOpenFor) return
+    const onDown = (e: MouseEvent) => {
+      if (filterRef.current && !filterRef.current.contains(e.target as Node)) setFilterOpenFor(null)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setFilterOpenFor(null) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [filterOpenFor])
 
   useEffect(() => {
     const warnBeforeLeave = (event: BeforeUnloadEvent) => {
@@ -1249,9 +1269,49 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
               <span className="builder-flyout-title">{tabGroups.flatMap(g => g.tabs).find(t => t.id === activeTab)?.label}</span>
               <span className="builder-flyout-hint">{PANEL_HINTS[activeTab]}</span>
             </div>
-            <button className="builder-flyout-close" onClick={() => setPanelOpen(false)} title="Zuklappen" aria-label="Zuklappen">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
+            <div className="builder-flyout-actions">
+              {activeTab === 'products' && (() => {
+                const open = filterOpenFor === 'products'
+                const total = draft.products?.items?.length ?? 0
+                const shown = filterProducts(draft.products?.items ?? [], productQuery, productFilter).length
+                const changed = productSort !== 'category' || productFilter !== 'all'
+                return (
+                  <div className="builder-filter-wrap" ref={filterRef}>
+                    <button
+                      className={`builder-flyout-filter${changed ? ' is-on' : ''}${open ? ' is-open' : ''}`}
+                      onClick={() => setFilterOpenFor(open ? null : 'products')}
+                      title="Filtern und sortieren" aria-label="Filtern und sortieren" aria-expanded={open} aria-haspopup="dialog"
+                    >
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="17" x2="14" y2="17"/></svg>
+                    </button>
+                    {open && (
+                      <div className="builder-filter-menu" role="dialog" aria-label="Produkte filtern und sortieren">
+                        <div className="builder-filter-label">Sortieren</div>
+                        {PRODUCT_SORTS.map(s => (
+                          <button key={s.id} className={`builder-filter-item${productSort === s.id ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={productSort === s.id} onClick={() => setProductSort(s.id)}>
+                            {s.label}
+                          </button>
+                        ))}
+                        <div className="builder-add-sep" />
+                        <div className="builder-filter-label">Anzeigen</div>
+                        {PRODUCT_FILTERS.map(f => (
+                          <button key={f.id} className={`builder-filter-item${productFilter === f.id ? ' is-selected' : ''}`} role="menuitemradio" aria-checked={productFilter === f.id} onClick={() => setProductFilter(f.id)}>
+                            {f.label}
+                          </button>
+                        ))}
+                        <div className="builder-filter-foot">
+                          <span>{shown} von {total} Produkten</span>
+                          {changed && <button className="builder-filter-reset" onClick={() => { setProductSort('category'); setProductFilter('all') }}>Zurücksetzen</button>}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
+              <button className="builder-flyout-close" onClick={() => setPanelOpen(false)} title="Zuklappen" aria-label="Zuklappen">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
           </div>
 
           {/* Panel content */}
@@ -1259,30 +1319,65 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
           <div className="builder-panel-body" ref={panelBodyRef} key={activeTab}>
 
             {/* ── PRODUCTS TAB ──────────────────────────────────────────── */}
-            {activeTab === 'products' && (
-              <div className="panel-products">
-
-                <div className="panel-product-list">
-                  {(draft.products?.items ?? []).map(p => (
-                    <div
-                      key={p.id}
-                      className={`panel-product-row${editingProduct === p.id ? ' panel-product-row--active' : ''}`}
-                      data-prod-selected={editingProduct === p.id ? true : undefined}
-                      onClick={() => openProduct(p.id)}
-                    >
-                      <div className="panel-product-thumb">
-                        {p.image ? <img src={p.image} alt={p.name} /> : <div className="panel-product-thumb-empty" />}
-                      </div>
-                      <div className="panel-product-info">
-                        <div className="panel-product-name">{p.name}</div>
-                        <div className="panel-product-meta">{p.category} &nbsp;·&nbsp; {p.price}</div>
-                      </div>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+            {activeTab === 'products' && (() => {
+              // Standard: gruppiert nach Kategorie (Reihenfolge wie die Kachelreihenfolge auf der Seite),
+              // darin verfügbare Produkte zuerst. Über den Filter-Knopf oben: andere Sortierung
+              // als flache Liste und Filter nach Verfügbarkeit.
+              const all = draft.products?.items ?? []
+              const hits = filterProducts(all, productQuery, productFilter)
+              const grouped = productSort === 'category'
+              const groups = grouped
+                ? groupByCategory(hits, (draft.categories?.items ?? []).map(c => c.name))
+                : [{ name: '', items: sortProducts(hits, productSort) }]
+              const productRow = (p: ProductItem) => (
+                <div
+                  key={p.id}
+                  className={`panel-product-row${editingProduct === p.id ? ' panel-product-row--active' : ''}${isUnavailable(p) ? ' panel-product-row--off' : ''}`}
+                  data-prod-selected={editingProduct === p.id ? true : undefined}
+                  onClick={() => openProduct(p.id)}
+                >
+                  <div className="panel-product-thumb">
+                    {p.image ? <img src={p.image} alt={p.name} /> : <div className="panel-product-thumb-empty" />}
+                  </div>
+                  <div className="panel-product-info">
+                    <div className="panel-product-name">{p.name}</div>
+                    <div className="panel-product-meta">
+                      {!grouped && p.category && <>{p.category} &nbsp;·&nbsp; </>}{p.price}
+                      {isUnavailable(p) && <span className="panel-product-tag">Nicht verfügbar</span>}
                     </div>
-                  ))}
+                  </div>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
                 </div>
-              </div>
-            )}
+              )
+              return (
+                <div className="panel-products">
+                  <div className="panel-product-search">
+                    <input
+                      type="search"
+                      value={productQuery}
+                      onChange={e => setProductQuery(e.target.value)}
+                      placeholder={`Produkt suchen … (${all.length} insgesamt)`}
+                      aria-label="Produkt suchen"
+                    />
+                  </div>
+
+                  <div className="panel-product-list">
+                    {hits.length === 0 && <p className="panel-product-none">Kein Produkt gefunden.</p>}
+                    {groups.map(g => (
+                      <div key={g.name || '__flat'} className="panel-product-group">
+                        {grouped && (
+                          <div className="panel-product-group-head">
+                            <span>{g.name || 'Ohne Kategorie'}</span>
+                            <span className="panel-product-group-count">{g.items.length}</span>
+                          </div>
+                        )}
+                        {g.items.map(productRow)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )
+            })()}
 
             {/* ── HERO TAB ──────────────────────────────────────────────── */}
             {activeTab === 'hero' && (

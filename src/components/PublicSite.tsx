@@ -8,6 +8,7 @@ import { sanitizeHtml } from '../lib/sanitize'
 import { FeatureIcon } from './siteIcons'
 import { getNavLinks } from '../lib/navLinks'
 import { browseHash } from '../lib/browseHash'
+import { availableFirst } from '../lib/availability'
 import { GdprBanner } from './GdprBanner'
 
 // ── Edit context ─────────────────────────────────────────────────────────────
@@ -381,12 +382,13 @@ function CategoryBrowser({ categories, products }: {
   const activeCat = categories.items.find(c => c.id === activeCatId)
   const subcats = activeCat?.subcategories ?? []
 
-  const visibleProducts = products.items.filter(p => {
+  // Verfügbare Produkte stehen oben, „Nicht verfügbar“ am Ende der Kategorie.
+  const visibleProducts = availableFirst(products.items.filter(p => {
     if (!activeCat) return false
     if (p.category !== activeCat.name) return false
     if (activeSubId && p.subcategory !== activeSubId) return false
     return true
-  })
+  }))
 
   const activeSub = subcats.find(s => s.id === activeSubId)
 
