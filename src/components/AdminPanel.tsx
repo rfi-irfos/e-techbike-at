@@ -779,6 +779,16 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
     })
   }
 
+  // Listen-Update auf dem NEUESTEN Entwurf (nicht auf dem des aktuellen Renders):
+  // Zwei Updates im selben Handler (z. B. Kategorie wechseln + Unterkategorie
+  // leeren) überschreiben sich sonst gegenseitig und das erste geht verloren.
+  type ListKey = 'products' | 'news' | 'categories' | 'trust' | 'usp'
+  const updateItems = (key: ListKey, fn: (items: { id: string }[]) => { id: string }[]) =>
+    setDraft(prev => ({
+      ...prev,
+      [key]: { ...(prev[key] as object), items: fn(((prev[key] as { items?: { id: string }[] } | undefined)?.items) ?? []) },
+    }) as SiteContent)
+
   const handleSave = async (): Promise<boolean> => {
     if (saving) return false
     if (!isDirty) return true
@@ -824,12 +834,12 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
 
 
   const deleteProduct = (id: string) => {
-    update('products.items', draft.products.items.filter(p => p.id !== id))
+    updateItems('products', items => items.filter(p => p.id !== id))
     if (editingProduct === id) setEditingProduct(null)
   }
 
   const updateProduct = (id: string, field: keyof ProductItem, value: unknown) => {
-    update('products.items', draft.products.items.map(p => p.id === id ? { ...p, [field]: value } : p))
+    updateItems('products', items => items.map(p => p.id === id ? { ...p, [field]: value } : p))
   }
 
   // Galerie und Hauptbild in einem Schritt setzen; das erste Bild ist immer das Hauptbild
@@ -882,12 +892,12 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
 
 
   const deleteNews = (id: string) => {
-    update('news.items', draft.news.items.filter(n => n.id !== id))
+    updateItems('news', items => items.filter(n => n.id !== id))
     if (editingNews === id) setEditingNews(null)
   }
 
   const updateNews = (id: string, field: keyof NewsItem, value: string) => {
-    update('news.items', draft.news.items.map(n => n.id === id ? { ...n, [field]: value } : n))
+    updateItems('news', items => items.map(n => n.id === id ? { ...n, [field]: value } : n))
   }
 
   // Custom file handler that can handle product image uploads
@@ -931,7 +941,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
   // ── Category helpers ──────────────────────────────────────────────────────
 
   const deleteCategory = (id: string) => {
-    update('categories.items', draft.categories.items.filter(c => c.id !== id))
+    updateItems('categories', items => items.filter(c => c.id !== id))
     if (editingCategory === id) setEditingCategory(null)
   }
   const reorderCategories = (from: number, to: number) => {
@@ -954,7 +964,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
     return Math.max(0, mids.length - 1)
   }
   const updateCategory = (id: string, field: keyof CategoryItem, value: unknown) => {
-    update('categories.items', draft.categories.items.map(c => c.id === id ? { ...c, [field]: value } : c))
+    updateItems('categories', items => items.map(c => c.id === id ? { ...c, [field]: value } : c))
   }
   const uploadCategoryImage = async (id: string) => {
     setUploadTarget(`category:${id}`)
@@ -964,19 +974,19 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
   // ── Trust helpers ─────────────────────────────────────────────────────────
 
   const deleteTrustItem = (id: string) => {
-    update('trust.items', draft.trust.items.filter(t => t.id !== id))
+    updateItems('trust', items => items.filter(t => t.id !== id))
   }
   const updateTrustItem = (id: string, field: keyof TrustItem, value: string) => {
-    update('trust.items', draft.trust.items.map(t => t.id === id ? { ...t, [field]: value } : t))
+    updateItems('trust', items => items.map(t => t.id === id ? { ...t, [field]: value } : t))
   }
 
   // ── USP helpers ───────────────────────────────────────────────────────────
 
   const deleteUspItem = (id: string) => {
-    update('usp.items', draft.usp.items.filter(u => u.id !== id))
+    updateItems('usp', items => items.filter(u => u.id !== id))
   }
   const updateUspItem = (id: string, field: keyof FeatureItem, value: string) => {
-    update('usp.items', draft.usp.items.map(u => u.id === id ? { ...u, [field]: value } : u))
+    updateItems('usp', items => items.map(u => u.id === id ? { ...u, [field]: value } : u))
   }
 
   // ── Nav link helpers ──────────────────────────────────────────────────────
