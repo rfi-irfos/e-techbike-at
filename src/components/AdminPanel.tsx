@@ -765,6 +765,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
 
   // ── State helpers ─────────────────────────────────────────────────────────
 
+  // value darf eine Funktion (alter Wert → neuer Wert) sein: rechnet dann auf dem NEUESTEN Entwurf.
   const update = (path: string, value: unknown) => {
     const keys = path.split('.')
     setDraft(prev => {
@@ -774,7 +775,8 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
         if (cur[keys[i]] == null) cur[keys[i]] = {}
         cur = cur[keys[i]] as Record<string, unknown>
       }
-      cur[keys[keys.length - 1]] = value
+      const last = keys[keys.length - 1]
+      cur[last] = typeof value === 'function' ? (value as (old: unknown) => unknown)(cur[last]) : value
       return next as unknown as SiteContent
     })
   }
@@ -963,8 +965,28 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
     for (let i = 0; i < mids.length; i++) if (clientY < mids[i]) return i
     return Math.max(0, mids.length - 1)
   }
+  // Produkte hängen über den NAMEN an ihrer Kategorie. Beim Umbenennen müssen die
+  // Produkte im selben Schritt mitgezogen werden, sonst ist die Kategorie leer.
+  // Letzter nicht-leerer Name je Kategorie: beim Tippen kann das Feld kurz leer sein,
+  // dann bleiben die Produkte beim bisherigen Namen und folgen erst dem neuen.
+  const catProductName = useRef<Record<string, string>>({})
   const updateCategory = (id: string, field: keyof CategoryItem, value: unknown) => {
-    updateItems('categories', items => items.map(c => c.id === id ? { ...c, [field]: value } : c))
+    if (field !== 'name') {
+      updateItems('categories', items => items.map(c => c.id === id ? { ...c, [field]: value } : c))
+      return
+    }
+    const next = String(value ?? '')
+    const cur = draft.categories?.items?.find(c => c.id === id)?.name ?? ''
+    const from = cur.trim() !== '' ? cur : (catProductName.current[id] ?? '')
+    const rename = next.trim() !== '' && from !== '' && from !== next
+    if (cur.trim() !== '') catProductName.current[id] = cur
+    setDraft(prev => ({
+      ...prev,
+      categories: { ...prev.categories, items: (prev.categories?.items ?? []).map(c => c.id === id ? { ...c, name: next } : c) },
+      products: rename
+        ? { ...prev.products, items: (prev.products?.items ?? []).map(p => p.category === from ? { ...p, category: next } : p) }
+        : prev.products,
+    }))
   }
   const uploadCategoryImage = async (id: string) => {
     setUploadTarget(`category:${id}`)
@@ -1049,7 +1071,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
   // ── Page helpers ──────────────────────────────────────────────────────────
 
   const deletePage = (id: string) => {
-    update('pages', (draft.pages ?? []).filter(p => p.id !== id))
+    update('pages', (old: PageItem[] | undefined) => (old ?? []).filter(p => p.id !== id))
     if (editingPage === id) setEditingPage(null)
   }
   const updatePage = (id: string, field: keyof PageItem, value: unknown) => {
@@ -1059,7 +1081,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
       const links = (draft.nav?.links ?? []).map(l => pageHrefs(old).includes(l.href) && l.label === old.title ? { ...l, label: String(value) } : l)
       update('nav.links', links)
     }
-    update('pages', (draft.pages ?? []).map(p => p.id === id ? { ...p, [field]: value } : p))
+    update('pages', (old: PageItem[] | undefined) => (old ?? []).map(p => p.id === id ? { ...p, [field]: value } : p))
   }
 
   // ── Inbox helpers ─────────────────────────────────────────────────────────
@@ -1077,7 +1099,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
       // Neues Produkt: direkt die volle Maske öffnen; erst beim Veröffentlichen bleibt es bestehen
       const id = `p${Date.now()}`
       const item: ProductItem = { id, name: '', description: '', price: '', image: '', category: draft.categories?.items?.[0]?.name ?? '', specs: [] }
-      update('products.items', [...(draft.products?.items ?? []), item])
+      update('products.items', (old: ProductItem[] | undefined) => [...(old ?? []), item])
       setActiveTab('products'); setNewProductId(id); setProductModal(id)
       return
     }
@@ -1093,7 +1115,7 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
 
   const closeProductModal = () => {
     if (productModal && productModal === newProductId) {
-      update('products.items', (draft.products?.items ?? []).filter(p => p.id !== productModal))
+      update('products.items', (old: ProductItem[] | undefined) => (old ?? []).filter(p => p.id !== productModal))
     }
     setNewProductId(null)
     setProductModal(null)
@@ -1104,30 +1126,30 @@ export function AdminPanel({ content, user: _user, saving, loadFailed, onSave, o
     const stamp = Date.now()
     if (type === 'category') {
       const id = `c${stamp}`
-      update('categories.items', [...(draft.categories?.items ?? []), { id, name: v.name.trim(), sub: v.sub?.trim() ?? '', image: '' } as CategoryItem])
+      update('categories.items', (old: CategoryItem[] | undefined) => [...(old ?? []), { id, name: v.name.trim(), sub: v.sub?.trim() ?? '', image: '' } as CategoryItem])
       setActiveTab('categories'); setEditingCategory(id)
     } else if (type === 'news') {
       const id = `n${stamp}`
       const item: NewsItem = { id, date: new Date().toISOString().split('T')[0], title: v.title.trim(), body: v.body?.trim() ?? '', image: '' }
-      update('news.items', [...(draft.news?.items ?? []), item])
+      update('news.items', (old: NewsItem[] | undefined) => [...(old ?? []), item])
       setActiveTab('news'); setEditingNews(id)
     } else if (type === 'page') {
       const id = `pg${stamp}`
       const base = slugifyTitle(v.title) || 'seite'
       const slug = (draft.pages ?? []).some(pg => pg.slug === base) ? `${base}-${id.slice(-4)}` : base
       const page: PageItem = { id, title: v.title.trim(), slug, body: textToHtml(v.body ?? ''), showInNav: false }
-      update('pages', [...(draft.pages ?? []), page])
+      update('pages', (old: PageItem[] | undefined) => [...(old ?? []), page])
       setActiveTab('pages'); setEditingPage(id)
     } else if (type === 'navlink') {
-      update('nav.links', [...(draft.nav?.links ?? []), { label: v.label.trim(), href: v.custom?.trim() || v.href || '#' }])
+      update('nav.links', (old: { label: string; href: string }[] | undefined) => [...(old ?? []), { label: v.label.trim(), href: v.custom?.trim() || v.href || '#' }])
       setActiveTab('pages'); setEditingPage(null)
     } else if (type === 'trust') {
       const item: TrustItem = { id: `tr${stamp}`, icon: v.icon || 'shield', bold: v.bold.trim(), text: v.text?.trim() ?? '' }
-      update('trust.items', [...(draft.trust?.items ?? []), item])
+      update('trust.items', (old: TrustItem[] | undefined) => [...(old ?? []), item])
       setActiveTab('trust')
     } else if (type === 'usp') {
       const item: FeatureItem = { id: `u${stamp}`, title: v.title.trim(), description: v.description?.trim() ?? '' }
-      update('usp.items', [...(draft.usp?.items ?? []), item])
+      update('usp.items', (old: FeatureItem[] | undefined) => [...(old ?? []), item])
       setActiveTab('usp')
     } else if (type === 'testimonial') {
       addTestimonial({ name: v.name.trim(), rating: Number(v.rating) || 5, text: v.text.trim(), date: v.date?.trim() ?? '' })
